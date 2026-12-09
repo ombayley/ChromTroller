@@ -299,5 +299,5 @@ async def run_batch_hplc_analysis(path: str) -> None:
 
 
 if __name__ == "__main__":
-    path = r"C:\Users\mvanzel\Documents\Projects\7. Polymers - batch\PACO_data\PACO_results\XL_001_PACO\Results\LC-MS\XL_001_PACO_15_reactions.rslt"
+    path = r"C:\Users\mvanzel\Documents\Projects\7. Polymers - batch\Fumehood\LC_MS\Acid_calibration_curve_08_12_2026.rslt"
     asyncio.run(run_batch_hplc_analysis(path))
