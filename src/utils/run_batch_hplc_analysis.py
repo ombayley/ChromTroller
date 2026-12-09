@@ -39,8 +39,12 @@ def configure_parameters() -> list:
     print("0: Absolute yield")
     print("1: Yield relative to internal standard")
     print("2: Conversion")
-    print("3: Side-product absolute yield")
-    print("4: Side-product relative yield")
+    print("3: Side-product 1 absolute yield")
+    print("4: Side-product 1 relative yield")
+    print("5: Side-product 2 absolute yield")
+    print("6: Side-product 2 relative yield")
+    print("7: Side-product 3 absolute yield")
+    print("8: Side-product 3 relative yield")
 
     print("\nYou can select multiple parameters, separated by commas.")
     print("Example: 0, 2, 4")
@@ -53,13 +57,13 @@ def configure_parameters() -> list:
                 int(item.strip()) for item in selection.split(",")
             ))
 
-            if not selected or any(p not in range(5) for p in selected):
+            if not selected or any(p not in range(9) for p in selected):
                 raise ValueError
 
             break
 
         except ValueError:
-            print("Invalid selection. Please enter numbers from 0 to 4.")
+            print("Invalid selection. Please enter numbers from 0 to 8.")
 
     parameters = []
 
@@ -86,15 +90,37 @@ def configure_parameters() -> list:
             config["factor"] = get_float_input("Conversion factor (normalisation factor): ")
 
         elif parameter == 3:
-            print("Side-product absolute yield")
-            config["side_product_rt"] = get_float_input("Side-product retention time (min): ")
-            config["factor"] = get_float_input("Conversion factor: ")
+            print("Side-product 1 absolute yield")
+            config["side_product_1_rt"] = get_float_input("Side-product 1 retention time (min): ")
+            config["factor_side_1"] = get_float_input("Conversion factor: ")
 
         elif parameter == 4:
-            print("Side-product relative yield")
-            config["side_product_rt"] = get_float_input("Side-product retention time (min): ")
+            print("Side-product 1 relative yield")
+            config["side_product_1_rt"] = get_float_input("Side-product 1 retention time (min): ")
             config["is_rt"] = get_float_input("Internal standard retention time (min): ")
-            config["factor"] = get_float_input("Conversion factor: ")
+            config["factor_side_1"] = get_float_input("Conversion factor: ")
+
+        elif parameter == 5:
+            print("Side-product 2 absolute yield")
+            config["side_product_2_rt"] = get_float_input("Side-product 2 retention time (min): ")
+            config["factor_side_2"] = get_float_input("Conversion factor: ")
+
+        elif parameter == 6:
+            print("Side-product 2 relative yield")
+            config["side_product_2_rt"] = get_float_input("Side-product 2 retention time (min): ")
+            config["is_rt"] = get_float_input("Internal standard retention time (min): ")
+            config["factor_side_2"] = get_float_input("Conversion factor: ")
+
+        elif parameter == 7:
+            print("Side-product 3 absolute yield")
+            config["side_product_3_rt"] = get_float_input("Side-product 3 retention time (min): ")
+            config["factor_side_3"] = get_float_input("Conversion factor: ")
+
+        elif parameter == 8:
+            print("Side-product 3 relative yield")
+            config["side_product_3_rt"] = get_float_input("Side-product 3 retention time (min): ")
+            config["is_rt"] = get_float_input("Internal standard retention time (min): ")
+            config["factor_side_3"] = get_float_input("Conversion factor: ")
 
         parameters.append(config)
 
@@ -126,7 +152,10 @@ def calculate_parameters(run_result, parameters: list) -> list:
     for config in parameters:
 
         parameter = config["type"]
-        factor = config["factor"]
+        factor = config.get("factor", 0)
+        factor_side_prod_1 = config.get("factor_side_1", 0)
+        factor_side_prod_2 = config.get("factor_side_2", 0)
+        factor_side_prod_3 = config.get("factor_side_3", 0)
 
         if parameter == 0:
             product_integral = get_peak_integral(run_result, config["product_rt"])
@@ -148,17 +177,43 @@ def calculate_parameters(run_result, parameters: list) -> list:
             name = "Conversion"
 
         elif parameter == 3:
-            side_product_integral = get_peak_integral(run_result, config["side_product_rt"])
-            value = side_product_integral * factor
-            name = "Side-product absolute yield"
+            side_product_integral = get_peak_integral(run_result, config["side_product_1_rt"])
+            value = side_product_integral * factor_side_prod_1
+            name = "Side-product 1 absolute yield"
 
         elif parameter == 4:
-            side_product_integral = get_peak_integral(run_result, config["side_product_rt"])
+            side_product_integral = get_peak_integral(run_result, config["side_product_1_rt"])
             is_integral = get_peak_integral(run_result, config["is_rt"])
             if is_integral == 0:
                 raise ZeroDivisionError("Internal standard integral is zero.")
-            value = (side_product_integral / is_integral) * factor
-            name = "Side-product relative yield"
+            value = (side_product_integral / is_integral) * factor_side_prod_1
+            name = "Side-product 1 relative yield"
+
+        elif parameter == 5:
+            side_product_integral = get_peak_integral(run_result, config["side_product_2_rt"])
+            value = side_product_integral * factor_side_prod_2
+            name = "Side-product 2 absolute yield"
+
+        elif parameter == 6:
+            side_product_integral = get_peak_integral(run_result, config["side_product_2_rt"])
+            is_integral = get_peak_integral(run_result, config["is_rt"])
+            if is_integral == 0:
+                raise ZeroDivisionError("Internal standard integral is zero.")
+            value = (side_product_integral / is_integral) * factor_side_prod_2
+            name = "Side-product 2 relative yield"
+
+        elif parameter == 7:
+            side_product_integral = get_peak_integral(run_result, config["side_product_3_rt"])
+            value = side_product_integral * factor_side_prod_3
+            name = "Side-product 3 absolute yield"
+
+        elif parameter == 8:
+            side_product_integral = get_peak_integral(run_result, config["side_product_3_rt"])
+            is_integral = get_peak_integral(run_result, config["is_rt"])
+            if is_integral == 0:
+                raise ZeroDivisionError("Internal standard integral is zero.")
+            value = (side_product_integral / is_integral) * factor_side_prod_3
+            name = "Side-product 3 relative yield"
 
         results.append((name, value))
 
@@ -299,5 +354,5 @@ async def run_batch_hplc_analysis(path: str) -> None:
 
 
 if __name__ == "__main__":
-    path = r"C:\Users\mvanzel\Documents\Projects\7. Polymers - batch\Fumehood\LC_MS\Acid_calibration_curve_08_12_2026.rslt"
+    path = r"C:\Users\mvanzel\Documents\Projects\7. Polymers - batch\PACO_data\PACO_results\XL_001_PACO\Results\LC-MS\XL_001_PACO_15_reactions.rslt"
     asyncio.run(run_batch_hplc_analysis(path))
